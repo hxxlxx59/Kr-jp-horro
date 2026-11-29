@@ -1,0 +1,2289 @@
+```html
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>귀야제 괴이 도감 · 폐교 방탈출</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Yeon+Sung&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+JP:wght@700&display=swap">
+  <style>
+    :root {
+      --bg: #080404;
+      --surface: #120809;
+      --surface-2: #1c0d0f;
+      --line: #341619;
+      --fg: #f0e6e4;
+      --muted: #a68c8a;
+      --tube: #ff4545;
+      --glow: rgba(255, 69, 69, 0.16);
+      --kr: #e8d6b0;
+      --jp: #f06565;
+      --f-brush: 'East Sea Dokdo', cursive, sans-serif;
+      --f-display: 'Yeon Sung', cursive, sans-serif;
+      --f-body: 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+      --f-jp: 'Noto Serif JP', serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      background-image:
+        radial-gradient(120% 55% at 50% 0%, var(--glow), transparent 70%),
+        radial-gradient(90% 40% at 50% 100%, rgba(140, 15, 25, 0.18), transparent 70%);
+      background-repeat: no-repeat;
+      color: var(--fg);
+      font-family: var(--f-body);
+      font-size: 16px;
+      line-height: 1.75;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      padding-top: max(20px, env(safe-area-inset-top, 0px));
+      padding-bottom: max(56px, env(safe-area-inset-bottom, 0px));
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; cursor: pointer; }
+    button { font: inherit; }
+    :focus-visible { outline: 2px solid var(--tube); outline-offset: 3px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+
+    /* ==========================================================================
+       방탈출 게임 플레이 인터페이스 (강제 가로 전용 와이드 풀스크린 모드)
+       ========================================================================== */
+    body.in-game {
+      padding: 0 !important;
+      overflow: hidden;
+      background: #070303;
+    }
+
+    body.in-game .wrap {
+      max-width: none;
+      width: 100vw;
+      height: 100dvh;
+      height: 100vh;
+      margin: 0;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* 스마트폰 세로(Portrait) 상태에서도 게임 진입 즉시 90도 회전하여 가로 게임으로 표시 */
+    @media (orientation: portrait) {
+      body.in-game .wrap {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        transform: translate(-50%, -50%) rotate(90deg);
+        transform-origin: center center;
+        padding: 10px 18px;
+      }
+      body.in-game .sheet-wrap,
+      body.in-game .scare {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        transform: translate(-50%, -50%) rotate(90deg);
+        transform-origin: center center;
+      }
+    }
+
+    body.in-game .topbar {
+      padding-bottom: 8px;
+      flex: none;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+      margin-top: 10px;
+    }
+
+    .game-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .game-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .stage {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: radial-gradient(circle at 50% 20%, rgba(255, 69, 69, 0.14), transparent 70%), var(--surface);
+      overflow: hidden;
+      box-shadow: inset 0 0 calc(var(--t, 0) * 28px) rgba(210, 0, 15, 0.85);
+      transition: box-shadow 0.4s ease;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .stage-in {
+      position: relative;
+      padding: 12px 14px;
+      width: 100%;
+    }
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--tube);
+      border: 1px solid rgba(255, 69, 69, 0.4);
+      background: rgba(255, 69, 69, 0.1);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .stage-in h1 {
+      font-family: var(--f-brush);
+      font-weight: 400;
+      font-size: clamp(1.9rem, 4.2vw, 2.6rem);
+      line-height: 1.05;
+      margin: 0;
+      color: var(--tube);
+      text-shadow: 0 0 18px rgba(255, 69, 69, 0.5);
+    }
+    .stage-in p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--fg);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* 긴장도(공포 게이지) 바 */
+    .tens {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+    .tens span { margin-right: 4px; flex: none; }
+    .tens i { flex: 1; height: 5px; background: var(--surface-2); border-radius: 2px; transition: all 0.3s; }
+    .tens i.on { background: var(--tube); box-shadow: 0 0 10px rgba(255, 69, 69, 0.75); }
+
+    /* 인터랙티브 평면도 (클릭 가능한 탐색 맵) */
+    .map-box {
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+    .map-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      flex: none;
+    }
+    .map-box svg {
+      width: 100%;
+      height: 100%;
+      max-height: calc(100% - 22px);
+      display: block;
+    }
+    .fl-room { fill: #120809; stroke: var(--muted); stroke-width: 2; }
+    .fl-furn { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+    .fl-txt { fill: var(--muted); font-size: 10px; font-family: var(--f-body); text-anchor: middle; pointer-events: none; }
+    .fl-hi { stroke: var(--tube); stroke-width: 2; }
+    .fl-door { stroke: var(--tube); stroke-width: 4; stroke-dasharray: 4 3; }
+
+    .map-hotspot { cursor: pointer; }
+    .map-hotspot:hover circle { r: 14; }
+    .fl-clue { fill: var(--tube); transition: all 0.2s; }
+    .fl-clue.done { fill: #2f855a; }
+    .fl-num { fill: var(--bg); font-size: 12px; font-weight: 700; text-anchor: middle; font-family: var(--f-body); pointer-events: none; }
+
+    /* 조사 지점 버튼 목록 (가로 화면 맞춤 컴팩트 3단) */
+    .spots {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      flex: none;
+    }
+    .spot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 36px;
+      text-align: left;
+      font-size: 13px;
+      color: var(--fg);
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid #8e1b22;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .spot:hover { background: var(--surface-2); border-color: var(--tube); }
+    .spot em {
+      font-style: normal;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+    }
+    .spot.done { border-left-color: var(--tube); }
+    .spot.done em { color: var(--tube); background: rgba(255, 69, 69, 0.12); font-weight: 700; }
+
+    /* 하단 도구 바 (수첩 / 출입문 잠금해제) */
+    .tools {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+      margin-top: 0;
+      flex: none;
+    }
+    .btn {
+      font-size: 13.5px;
+      color: var(--fg);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-height: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--tube); }
+    .btn.main {
+      background: var(--tube);
+      border-color: var(--tube);
+      color: var(--bg);
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(255, 69, 69, 0.25);
+    }
+    .btn.main:hover { filter: brightness(1.08); }
+    .btn.wide { width: 100%; }
+
+    /* 탈출 성공 화면 가로 2단 카드 배치 */
+    .clear-layout {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      align-items: center;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+      padding: 8px 0;
+    }
+    .clear-layout .cardimg {
+      margin: 0 auto;
+      max-width: 210px;
+      width: 100%;
+    }
+    .clear-info {
+      text-align: left;
+    }
+    .clear-info h1 {
+      font-family: var(--f-display);
+      font-weight: 400;
+      font-size: clamp(2rem, 4.5vw, 2.8rem);
+      color: var(--tube);
+      margin: 10px 0 8px;
+    }
+
+    /* 상단 네비게이션 바 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--tube);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    .mark svg { width: 26px; height: auto; flex: none; }
+    .nav-actions { display: flex; align-items: center; gap: 14px; }
+    .back {
+      font-size: 14px;
+      color: var(--muted);
+      padding: 6px 0;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+    .back:hover { color: var(--tube); }
+    .sound-btn {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sound-btn.on { border-color: var(--tube); color: var(--tube); }
+
+    /* 도감 메인 히어로 */
+    .hero { padding-block: 32px 22px; }
+    .eyebrow { font-size: 13px; letter-spacing: 0.22em; color: var(--muted); margin: 0 0 10px; }
+    .title {
+      font-family: var(--f-brush);
+      font-weight: 400;
+      font-size: clamp(3.6rem, 18vw, 6.4rem);
+      line-height: 1;
+      margin: 0;
+      color: var(--tube);
+      text-shadow: 0 0 22px rgba(255, 69, 69, 0.55), 0 3px 0 #5a0b10;
+      animation: tube 7s infinite;
+      text-wrap: balance;
+    }
+    .title small {
+      display: block;
+      font-family: var(--f-jp);
+      font-weight: 700;
+      font-size: 0.34em;
+      letter-spacing: 0.4em;
+      color: var(--muted);
+      text-shadow: none;
+      margin-top: 10px;
+    }
+    @keyframes tube {
+      0%, 90%, 94%, 100% { opacity: 1; }
+      91% { opacity: 0.55; }
+      92% { opacity: 1; }
+      93% { opacity: 0.7; }
+    }
+    .lede { max-width: 34em; color: var(--muted); margin: 18px 0 0; font-size: 15px; }
+
+    /* 조사 및 탈출 진행도 바 */
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 10px;
+      margin: 8px 0 18px;
+    }
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .progress b { font-weight: 700; color: var(--tube); font-variant-numeric: tabular-nums; }
+    .progress .txt { font-size: 14px; flex: none; }
+    .slots { display: flex; gap: 4px; flex: 1; min-width: 0; }
+    .slots i { flex: 1; height: 6px; background: var(--surface-2); border-radius: 2px; }
+    .slots i.on { background: var(--tube); box-shadow: 0 0 8px rgba(255, 69, 69, 0.5); }
+
+    /* 방탈출 바로가기 배너 */
+    .play-banner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+      margin: 0 0 22px;
+      padding: 16px 18px;
+      border: 1px solid var(--tube);
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(255, 69, 69, 0.2), rgba(255, 69, 69, 0.03) 75%), var(--surface);
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .play-banner:hover {
+      background: linear-gradient(90deg, rgba(255, 69, 69, 0.28), rgba(255, 69, 69, 0.05) 75%), var(--surface-2);
+      transform: translateY(-1px);
+    }
+    .play-banner span { display: block; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+    .play-banner b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.4rem; color: var(--tube); line-height: 1.25; }
+    .play-banner i { margin-left: auto; font-style: normal; color: var(--tube); font-size: 1.4rem; }
+
+    /* 필터 칩 */
+    .chips { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .chip {
+      font-size: 14px;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 16px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--muted); color: var(--fg); }
+    .chip[aria-pressed="true"] {
+      color: var(--bg);
+      background: var(--tube);
+      border-color: var(--tube);
+      font-weight: 700;
+    }
+
+    /* 도감 카드 목록 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+      gap: 14px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid #8e1b22;
+      border-radius: 6px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .card:hover { border-color: var(--tube); background: var(--surface-2); }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card h3 { font-family: var(--f-display); font-weight: 400; font-size: 1.55rem; line-height: 1.25; margin: 0; }
+    .card .alt { font-family: var(--f-jp); font-size: 13px; color: var(--muted); margin-left: 8px; font-weight: 700; }
+    .card p { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .card .kind {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .card-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .card-btn {
+      flex: 1;
+      text-align: center;
+      padding: 9px 10px;
+      font-size: 13px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .card-btn:hover { border-color: var(--tube); color: var(--tube); }
+    .card-btn.play {
+      border-color: var(--tube);
+      background: rgba(255, 69, 69, 0.14);
+      color: var(--tube);
+      font-weight: 700;
+    }
+    .card-btn.play:hover {
+      background: var(--tube);
+      color: var(--bg);
+    }
+
+    /* 도장 스타일 */
+    .stamp {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 1px 8px;
+      border: 1.5px solid currentColor;
+      border-radius: 3px;
+      transform: rotate(-3deg);
+      white-space: nowrap;
+    }
+    .stamp.kr { color: var(--kr); }
+    .stamp.jp { color: var(--jp); }
+    .seal { font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; }
+    .seal.done { color: var(--tube); font-weight: 700; }
+    .seal.todo { color: var(--muted); opacity: 0.8; }
+
+    /* 개별 기록 페이지 */
+    .record { padding-top: 28px; }
+    .record .stamp { font-size: 13px; padding: 2px 10px; }
+    .record h1 {
+      font-family: var(--f-display);
+      font-weight: 400;
+      font-size: clamp(2.6rem, 13vw, 4rem);
+      line-height: 1.1;
+      margin: 14px 0 0;
+      color: var(--tube);
+      text-shadow: 0 0 16px rgba(255, 69, 69, 0.3);
+    }
+    .record .alt { font-family: var(--f-jp); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.3em; color: var(--muted); margin: 6px 0 0; }
+    .record .tagline { font-family: var(--f-display); font-size: 1.25rem; line-height: 1.55; margin: 16px 0 0; max-width: 26em; }
+    .facts { margin: 24px 0 0; border-top: 1px solid var(--line); }
+    .facts div {
+      display: grid;
+      grid-template-columns: 5.5em minmax(0, 1fr);
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+    .facts dt { color: var(--muted); font-size: 13px; letter-spacing: 0.06em; padding-top: 2px; }
+    .facts dd { margin: 0; }
+    .sec { margin-top: 34px; max-width: 40em; }
+    .sec h2 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--tube);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sec h2::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+    .sec p { margin: 0 0 1em; line-height: 1.9; }
+    .sec.fun { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+    .sec.fun p:last-child { margin-bottom: 0; }
+    .source { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+    /* 전승 기록 */
+    .sec.lore h3 { font-family: var(--f-display); font-weight: 400; font-size: 1.25rem; color: var(--fg); margin: 22px 0 6px; line-height: 1.4; }
+    .sec.lore h3::before { content: "◆ "; color: var(--tube); font-size: 0.75em; }
+    .sec.lore h3:first-of-type { margin-top: 4px; }
+    .tl { list-style: none; margin: 8px 0 0; padding: 0 0 0 16px; border-left: 1px solid #6e1a20; }
+    .tl li { position: relative; padding: 0 0 14px 14px; display: grid; gap: 2px; }
+    .tl li::before {
+      content: "";
+      position: absolute;
+      left: -21px;
+      top: 9px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--tube);
+      box-shadow: 0 0 8px rgba(255, 69, 69, 0.6);
+    }
+    .tl b { color: var(--tube); font-size: 15px; font-weight: 700; }
+    .tl span { color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+    /* 방탈출 링크 */
+    .escape-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      margin-top: 20px;
+      padding: 14px 16px;
+      border: 1px solid var(--tube);
+      border-radius: 6px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .escape-link.primary {
+      background: linear-gradient(90deg, rgba(255, 69, 69, 0.22), rgba(255, 69, 69, 0.04)), var(--surface);
+    }
+    .escape-link span { display: block; font-size: 12px; letter-spacing: 0.1em; color: var(--muted); }
+    .escape-link b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; color: var(--tube); }
+    .escape-link i { margin-left: auto; font-style: normal; color: var(--tube); font-size: 1.3rem; }
+    .escape-link:hover { background: var(--surface-2); }
+
+    /* 가로 중앙 모달 (단서 조사 / 수수께끼 / 수첩 / 키패드) */
+    .sheet-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .sheet-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(2px);
+    }
+    .sheet {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      max-height: 90%;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1.5px solid var(--tube);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      padding: 18px 20px;
+      outline: none;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sheet h2 {
+      font-family: var(--f-display);
+      font-weight: 400;
+      font-size: 1.55rem;
+      color: var(--tube);
+      margin: 0;
+      letter-spacing: 0;
+    }
+    .close-x {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+    }
+    .close-x:hover { border-color: var(--tube); color: var(--tube); }
+    .sheet p { margin: 0 0 10px; line-height: 1.75; font-size: 14px; }
+    .sheet .q {
+      color: var(--kr);
+      font-weight: 700;
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: rgba(232, 214, 176, 0.08);
+      border-left: 3px solid var(--kr);
+      border-radius: 0 4px 4px 0;
+    }
+    .sheet .msg { min-height: 1.4em; color: var(--jp); font-size: 13.5px; margin-top: 8px; font-weight: 500; }
+    .sheet .msg.ok { color: #68d391; }
+    .opts { display: grid; gap: 6px; margin: 10px 0; }
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 14px;
+    }
+    .opt-btn:hover { border-color: var(--tube); background: rgba(255, 69, 69, 0.1); }
+
+    /* 녹음테이프 / 거울 반전 특수 연출 박스 */
+    .tape-box {
+      padding: 10px;
+      margin: 10px 0;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .tape-track {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .tape-track:last-child { margin-bottom: 0; }
+    .play-wave {
+      background: var(--surface);
+      border: 1px solid var(--tube);
+      color: var(--tube);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .play-wave:hover { background: var(--tube); color: var(--bg); }
+
+    .mirror {
+      font-family: var(--f-display);
+      font-size: 1.45rem;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px dashed var(--tube);
+      background: rgba(255, 69, 69, 0.06);
+      border-radius: 6px;
+      text-align: center;
+      line-height: 1.4;
+      transition: transform 0.35s ease;
+    }
+    .mirror.flip { transform: scaleX(-1); }
+
+    /* 수첩 메모 카드 */
+    .noteitem {
+      padding: 10px 12px;
+      margin: 0 0 8px;
+      border-left: 3px solid var(--tube);
+      background: var(--surface-2);
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .noteitem b { display: block; color: var(--tube); margin-bottom: 2px; font-size: 12.5px; }
+
+    /* 4자리 숫자 키패드 */
+    .codebox { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+    .codebox i {
+      width: 46px;
+      height: 54px;
+      border: 1.5px solid var(--tube);
+      background: var(--bg);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-style: normal;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--tube);
+      box-shadow: inset 0 0 10px rgba(255, 69, 69, 0.15);
+    }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .keys button {
+      min-height: 44px;
+      font-size: 1.2rem;
+      color: var(--fg);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .keys button:hover { border-color: var(--tube); }
+    .keys button:active { transform: scale(0.97); }
+    .keys button.go {
+      background: var(--tube);
+      border-color: var(--tube);
+      color: var(--bg);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    /* 공포 이벤트(점프 스케어 / 기습 연출) 오버레이 */
+    .scare {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(38, 0, 5, 0.96);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      text-align: center;
+      animation: flick 0.55s;
+    }
+    .scare div { max-width: 24em; }
+    .scare b {
+      display: block;
+      font-family: var(--f-brush);
+      font-weight: 400;
+      font-size: clamp(2.4rem, 8vw, 3.6rem);
+      color: var(--tube);
+      line-height: 1.1;
+      margin-bottom: 12px;
+      text-shadow: 0 0 24px rgba(255, 69, 69, 0.8);
+    }
+    .scare p { margin: 0 0 18px; line-height: 1.7; font-size: 15px; color: var(--fg); }
+    @keyframes flick {
+      0% { opacity: 0; }
+      20% { opacity: 1; }
+      35% { opacity: 0.25; }
+      50% { opacity: 1; }
+      70% { opacity: 0.6; }
+      100% { opacity: 1; }
+    }
+
+    /* 탈출 성공 기념 부적 카드 */
+    .cardimg { max-width: 300px; margin: 20px auto; }
+    .cardimg svg { width: 100%; height: auto; display: block; }
+    .cd-frame { fill: var(--surface); stroke: var(--tube); stroke-width: 2; }
+    .cd-inner { fill: none; stroke: var(--line); stroke-width: 1; }
+    .cd-hill { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+    .cd-wave { fill: none; stroke: var(--tube); stroke-width: 2; stroke-linecap: round; }
+    .cd-small { fill: var(--muted); font-size: 11px; letter-spacing: 0.2em; text-anchor: middle; font-family: var(--f-body); }
+    .cd-name { fill: var(--tube); font-family: var(--f-display); font-weight: 400; font-size: 40px; text-anchor: middle; }
+    .cd-sub { fill: var(--fg); font-size: 13px; text-anchor: middle; font-family: var(--f-body); }
+    .cd-stamp-box { fill: rgba(10, 5, 5, 0.85); stroke: var(--jp); stroke-width: 2; }
+    .cd-stamp { fill: var(--jp); font-size: 15px; font-weight: 700; letter-spacing: 0.15em; text-anchor: middle; font-family: var(--f-body); }
+
+    /* 하단 네비게이션 & 푸터 */
+    .more { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .more h2 { font-size: 13px; letter-spacing: 0.2em; color: var(--muted); font-weight: 700; margin: 0 0 12px; }
+    .more .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .more button {
+      padding: 6px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 14px;
+      background: transparent;
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .more button:hover { border-color: var(--tube); color: var(--tube); }
+    .more button.all { background: var(--tube); color: var(--bg); border-color: var(--tube); font-weight: 700; }
+    .foot { margin-top: 40px; font-size: 12px; color: var(--muted); letter-spacing: 0.1em; text-align: center; }
+
+    @media (max-width: 440px) {
+      .facts div { grid-template-columns: 4.8em minmax(0, 1fr); gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .title, .scare, .sheet { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app"></div>
+
+  <script>
+    /* ==========================================================================
+       1. Web Audio API 공포 효과음 합성기 (외부 오디오 파일 없이 즉시 작동)
+       ========================================================================== */
+    var SoundFX = (function () {
+      var ctx = null;
+      var enabled = true;
+
+      function init() {
+        if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playTone(freq, type, duration, vol, slideTo) {
+        if (!enabled) return;
+        try {
+          init();
+          if (!ctx) return;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol || 0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      return {
+        isOn: function () { return enabled; },
+        toggle: function () {
+          enabled = !enabled;
+          if (enabled) playTone(440, 'sine', 0.12, 0.08);
+          return enabled;
+        },
+        click: function () { playTone(320, 'triangle', 0.06, 0.06); },
+        clue: function () {
+          playTone(523.25, 'sine', 0.18, 0.1);
+          setTimeout(function () { playTone(659.25, 'sine', 0.25, 0.1); }, 110);
+        },
+        error: function () {
+          playTone(150, 'sawtooth', 0.28, 0.12, 95);
+        },
+        scare: function () {
+          playTone(110, 'sawtooth', 0.7, 0.2, 42);
+          playTone(620, 'square', 0.55, 0.12, 210);
+        },
+        piano: function (notes) {
+          notes.forEach(function (n, idx) {
+            setTimeout(function () { playTone(n, 'triangle', 0.45, 0.12); }, idx * 280);
+          });
+        },
+        knock: function (count) {
+          for (var i = 0; i < count; i++) {
+            (function (idx) {
+              setTimeout(function () { playTone(120, 'sine', 0.12, 0.22, 55); }, idx * 320);
+            })(i);
+          }
+        },
+        clear: function () {
+          playTone(440, 'sine', 0.2, 0.1);
+          setTimeout(function () { playTone(554.37, 'sine', 0.2, 0.1); }, 140);
+          setTimeout(function () { playTone(659.25, 'sine', 0.4, 0.12); }, 280);
+        }
+      };
+    })();
+
+    /* ==========================================================================
+       2. 도감 및 전승 데이터 (귀야제 괴이 도감 원작 데이터)
+       ========================================================================== */
+    var TORII = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M2 12 Q32 2 62 12 L60 19 Q32 11 4 19 Z" fill="currentColor"/><rect x="9" y="23" width="46" height="5" fill="currentColor"/><rect x="14" y="15" width="6" height="41" fill="currentColor"/><rect x="44" y="15" width="6" height="41" fill="currentColor"/></svg>';
+
+    var GHOSTS = [
+      {
+        id: 'jangsanbeom', name: '장산범', alt: '', origin: 'kr', kind: '현대 도시괴담',
+        roomLabel: '폐교 음악실',
+        tagline: '사람의 목소리를 흉내 내는 산속의 괴이한 존재',
+        facts: [
+          ['분류', '한국 현대 도시괴담'],
+          ['관련 장소', '부산 장산 일대 / 폐교 음악실'],
+          ['주요 특징', '흰 털의 짐승, 가족이나 친구의 목소리를 똑같이 흉내 냄']
+        ],
+        story: [
+          '장산범은 부산 해운대구에 위치한 장산을 배경으로 알려진 괴담 속 존재다. 흰 털을 가진 정체불명의 짐승으로 묘사되는 경우가 많으며, 사람의 목소리를 흉내 내어 산속으로 유인한다는 이야기가 대표적이다.',
+          '특히 가족이나 지인의 목소리를 흉내 내어 도움을 요청하는 것처럼 사람을 속인다는 이야기가 전해진다. 밤마다 폐교 음악실에서도 실종된 학생의 목소리가 울려 퍼진다는 소문이 있다.'
+        ],
+        fun: [
+          '장산범이라는 이름과 관련된 이야기가 퍼진 배경에는 장산의 지리적 특성도 거론된다. 과거 일반인의 출입이 제한된 지역이 있어 산에 대한 신비감과 확인되지 않은 목격담이 괴담의 확산에 영향을 주었다.'
+        ]
+      },
+      {
+        id: 'cheuksin', name: '측신', alt: '', origin: 'kr', kind: '민간신앙 · 가신',
+        roomLabel: '오래된 화장실과 부엌',
+        tagline: '화장실을 관장하는 사나운 집안의 신',
+        facts: [
+          ['분류', '한국 민간신앙 / 가신'],
+          ['관련 장소', '뒷간, 화장실'],
+          ['다른 이름', '측간신, 뒷간귀신, 부출각시']
+        ],
+        story: [
+          '측신은 전통적으로 집안의 화장실인 뒷간을 관장한다고 믿었던 신이다. 일반적인 집안의 신들과 달리 두려움의 대상이기도 했으며, 150cm가 넘는 긴 머리카락을 세며 노여움을 잘 타는 젊은 여성으로 여겨졌다.',
+          '제주 무속신화 《문전본풀이》에서는 부엌의 조왕신과 뒷간의 측신이 원수처럼 서로를 꺼려 경계를 넘나드는 것을 엄격한 금기로 여긴다.'
+        ],
+        fun: [
+          '음력 6일·16일·26일처럼 숫자 6이 들어가는 날에 측신이 나타난다고 믿어 뒷간 출입을 삼갔으며, 화장실에 물건을 빠뜨리면 떡과 멥쌀밥을 차려 달래는 의례를 치렀다.'
+        ],
+        source: '한국민속대백과사전'
+      },
+      {
+        id: 'dueoksini', name: '두억시니', alt: '두억신', origin: 'kr', kind: '옛 문헌 속 귀신',
+        roomLabel: '폐쇄된 보건실',
+        tagline: '역병을 옮기는 옛 문헌 속 사나운 귀신',
+        facts: [
+          ['분류', '한국 옛 문헌 속 귀신'],
+          ['관련 기록', '조선 시대 문헌 (1577년 역병 기록)'],
+          ['주요 특징', '역병과 관련된 귀신에서 무섭고 사나운 귀신을 뜻하는 말로 변화']
+        ],
+        story: [
+          '두억시니는 조선 시대 문헌에 \'두억신\'이라는 이름으로 등장한다. 이른 기록에서는 1577년 유행한 감염병을 옮기는 귀신으로 설명되었으며, 이후 시간이 흐르면서 무섭고 흉한 귀신을 가리키는 의미로 변화했다.',
+          '표준국어대사전은 두억시니를 모질고 사나운 귀신의 하나로 풀이하며, 불교의 사나운 귀신인 야차(夜叉)와 같은 말로 소개한다.'
+        ],
+        fun: [
+          '두억시니라는 말은 약 400년에 걸쳐 의미가 변화한 사례다. 폐교 보건실에는 1577년 문헌을 연구하던 양호교사의 역병 일지가 남아 있다.'
+        ]
+      },
+      {
+        id: 'hanako', name: '하나코상', alt: '花子さん', origin: 'jp', kind: '학교 괴담',
+        roomLabel: '여자 화장실 세 번째 칸',
+        tagline: '학교 화장실 세 번째 칸에 나타나는 소녀 귀신',
+        facts: [
+          ['분류', '일본 현대 학교 괴담'],
+          ['관련 장소', '학교 화장실 안쪽에서 세 번째 칸'],
+          ['주요 특징', '문을 세 번 두드리고 이름을 부르면 대답이 들림']
+        ],
+        story: [
+          '하나코상은 일본 학교 괴담을 대표하는 귀신이다. 학교 화장실의 안쪽에서 세 번째 칸 문을 세 번 두드리고 “하나코상, 놀자”라고 부르면 안에서 “네” 하고 대답이 들린다는 이야기가 전해진다.',
+          '1948년경 이와테현의 한 초등학교 체육관 화장실 세 번째 칸 소문에서 비롯되어 1990년대 단발머리에 빨간 멜빵치마를 입은 소녀의 모습으로 굳어졌다.'
+        ],
+        fun: [
+          '학교와 지역에 따라 층수나 호출 횟수, 대답 후의 결말이 조금씩 다르게 구전되는 대표적인 구승문예 괴담이다.'
+        ]
+      },
+      {
+        id: 'kuchisake', name: '쿠치사케온나', alt: '口裂け女', origin: 'jp', kind: '현대 도시괴담',
+        roomLabel: '어두운 복도와 교실',
+        tagline: '마스크 뒤에 찢어진 입을 숨긴 여자',
+        facts: [
+          ['분류', '일본 현대 도시괴담'],
+          ['관련 시기', '1978년 기후현 ~ 1979년 전국 확산'],
+          ['주요 특징', '마스크를 쓴 여성, “내가 예쁘니?”라는 질문']
+        ],
+        story: [
+          '쿠치사케온나는 입이 귀밑까지 찢어진 여성의 모습을 한 괴담 속 존재다. 마스크를 쓴 채 다가가 “내가 예쁘니?(私、きれい？)”라고 질문하고, 대답을 들은 뒤 마스크를 벗어 찢어진 입을 보여준다.',
+          '예쁘다고 하면 “그럼 너도 똑같이 만들어 줄게”라 말하고, 아니라고 하면 낫이나 가위로 해친다는 소문이 1979년 일본 전역의 아이들을 공포에 떨게 했다.'
+        ],
+        fun: [
+          '입소문이 퍼지면서 포마드 냄새를 싫어한다거나, 호박엿(별갑엿)을 던져주면 주워 먹는 사이에 도망칠 수 있다는 파생 설정이 생겨났다.'
+        ]
+      },
+      {
+        id: 'nopperabo', name: '놋페라보', alt: 'のっぺらぼう', origin: 'jp', kind: '전통 요괴',
+        roomLabel: '폐교 미술실',
+        tagline: '눈·코·입이 없는 매끈한 얼굴의 요괴',
+        facts: [
+          ['분류', '일본 전통 요괴'],
+          ['관련 이야기', '고이즈미 야쿠모 《괴담》(1904) 속 「무지나」'],
+          ['주요 특징', '사람의 모습으로 나타나 얼굴이 없는 모습을 드러냄']
+        ],
+        story: [
+          '놋페라보는 사람의 모습을 하고 있지만 얼굴에 눈과 코, 입이 전혀 없는 요괴다. 고이즈미 야쿠모의 「무지나」에서는 밤길에서 얼굴 없는 여인을 만나 도망친 남자가 소바 가게로 피신하지만, 가게 주인마저 얼굴을 쓸어내리며 달걀처럼 매끈한 얼굴을 드러낸다.',
+          '안전하다고 믿고 도망친 장소에서 똑같은 괴이를 다시 마주하게 되는 반복의 공포가 특징이다.'
+        ],
+        fun: [
+          '원작 「무지나(狢)」는 오소리나 너구리가 사람으로 둔갑해 홀린다는 일본 민담에서 비롯된 이야기다.'
+        ]
+      }
+    ];
+
+    var LORE = {
+      jangsanbeom: {
+        blocks: [
+          ['이름의 뜻과 정체', '장산범은 부산 해운대구의 산 이름 ‘장산’에 호랑이를 뜻하는 ‘범’을 붙인 이름이지만, 실제 호랑이가 아니라 흰 털로 덮인 정체불명의 괴수다.'],
+          ['소리로 사람을 홀리다', '목격담의 핵심은 시각이 아닌 ‘청각’에 있다. 혼자 산길이나 어두운 복도를 지날 때 가족이나 친한 친구의 목소리로 이름을 부르며 유인한다는 이야기가 전한다.']
+        ],
+        tl: [
+          ['1980년대 후반', '장산 일대 흰 털 괴수 목격담이 구전되기 시작'],
+          ['2000년대 초반', '인터넷 커뮤니티를 통해 현대 도시괴담으로 확산'],
+          ['2017년', '영화 〈장산범〉 개봉으로 ‘소리 모방 괴이’ 이미지 정착']
+        ]
+      },
+      cheuksin: {
+        blocks: [
+          ['문전본풀이 속의 측신', '제주도 무속신화 「문전본풀이」에서 부엌의 조왕신과 뒷간의 측신은 한집에 있으면서도 서로를 원수처럼 꺼린다. 두 공간의 물건을 섞거나 경계를 어기는 일은 큰 화를 부른다.'],
+          ['피해야 하는 날', '음력 6일·16일·26일처럼 숫자 6이 들어가는 날에 측신이 나타난다고 믿어 뒷간 출입을 조심했다.']
+        ],
+        tl: [
+          ['음력 6 · 16 · 26일', '측신이 나타나는 금기의 날'],
+          ['사고 발생 시', '떡과 멥쌀밥을 차려 측신의 노여움을 달래는 의례 거행']
+        ]
+      },
+      dueoksini: {
+        blocks: [
+          ['역병 귀신 두억신', '조선 시대 문헌 속 ‘두억신’은 1577년 유행한 감염병을 옮기는 귀신으로 기록되었다. 이후 시간이 흐르며 모질고 사나운 귀신 일반을 뜻하는 ‘두억시니’로 의미가 넓어졌다.']
+        ],
+        tl: [
+          ['1577년', '감염병을 옮기는 귀신 ‘두억신’으로 문헌에 기록'],
+          ['현대', '표준국어대사전에서 야차(夜叉)와 같은 사나운 귀신으로 풀이']
+        ]
+      },
+      hanako: {
+        blocks: [
+          ['세 번째 칸의 규칙', '1948년경 이와테현 초등학교의 ‘세 번째 하나코상’ 소문에서 시작되었다. 화장실 안쪽에서 세 번째 칸 문을 세 번 두드리고 이름을 부르면 나타난다.']
+        ],
+        tl: [
+          ['1948년경', '이와테현 초등학교 체육관 화장실 세 번째 칸 소문'],
+          ['1990년대', '단발머리·흰 셔츠·빨간 멜빵치마 소녀 모습으로 고정']
+        ]
+      },
+      kuchisake: {
+        blocks: [
+          ['“내가 예쁘니?”의 딜레마', '1978년 기후현에서 시작되어 1979년 일본 전역을 휩쓴 도시괴담이다. “예쁘다”고 답해도, “안 예쁘다”고 답해도 해를 입는 질문의 함정이 핵심이다.']
+        ],
+        tl: [
+          ['1978년 말', '기후현에서 입 찢어진 여자 목격담 발생'],
+          ['1979년', '신문 보도 및 어린이 입소문으로 일본 전국 확산']
+        ]
+      },
+      nopperabo: {
+        blocks: [
+          ['「무지나」의 반복 구조', '고이즈미 야쿠모의 『괴담』(1904) 수록작으로, 밤길에서 만난 얼굴 없는 여인을 피해 도망친 소바 가게에서 주인마저 얼굴을 지워버리는 이중 공포 구조가 돋보인다.']
+        ],
+        tl: [
+          ['1904년', '고이즈미 야쿠모 『괴담』(Kwaidan) 출간 — 「무지나」 수록']
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       3. 6개 방탈출 게임 시나리오, 인터랙티브 평면도, 단서 & 퍼즐 로직
+       ========================================================================== */
+    function F(x, y, w, h, l, o) { o = o || {}; return { x: x, y: y, w: w, h: h, l: l || '', ly: o.ly, rot: o.rot, hi: o.hi }; }
+    function T(x, y, t) { return { t: t, x: x, y: y }; }
+    function G(x0, y0, cols, rows, dx, dy, w, h) {
+      var a = [];
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          a.push(F(x0 + c * dx, y0 + r * dy, w, h));
+        }
+      }
+      return a;
+    }
+    function D(x1, x2) { return { x1: x1, y1: 252, x2: x2, y2: 252, lx: (x1 + x2) / 2, ly: 242 }; }
+
+    var GAMES = {
+      /* [1] 장산범 - 음악실 탈출 */
+      jangsanbeom: {
+        short: '음악실',
+        roomTitle: '폐교 음악실',
+        intro: '철컥— 녹슨 음악실 문이 안쪽에서 잠겼다. 어둠 속 스피커에서 누군가 흐느끼며 도움을 청하는 목소리가 울린다. 문밖에 서 있는 것은 실종된 친구일까, 아니면 사람의 목소리를 흉내 내는 장산범일까?',
+        code: '7349',
+        codeHint: '실종 학생의 메모와 녹음테이프, 피아노 건반에서 얻은 4자리 숫자를 조합하세요.',
+        scareTitle: '“문 열어줘… 나야…”',
+        scareText: '문틈 아래로 하얗고 긴 짐승의 털이 스치며, 방금 전 녹음테이프에서 들었던 똑같은 톤의 목소리가 문고리를 거칠게 흔든다!',
+        plan: {
+          furn: [
+            F(70, 12, 220, 8, '칠판', { ly: 34 }),
+            F(86, 46, 70, 26, '잠긴 교탁', { hi: true }),
+            F(246, 30, 96, 44, '그랜드 피아노'),
+            F(285, 83, 18, 18),
+            F(12, 96, 24, 120, '악기장', { rot: true })
+          ].concat(G(70, 118, 3, 3, 72, 38, 52, 22), [F(318, 214, 26, 26, '스피커')]),
+          door: D(40, 92),
+          clues: [
+            [322, 42, 1, '피아노 & 카세트'],
+            [212, 178, 2, '실종 학생의 메모'],
+            [121, 86, 3, '잠긴 교탁 서랍']
+          ]
+        },
+        spots: [
+          {
+            id: 'tape',
+            num: 1,
+            name: '피아노 위 녹음테이프',
+            doneLabel: '가짜 목소리 분석 완료',
+            desc: '낡은 카세트 플레이어에 테이프가 돌아가고 있다. 세 개의 음성 트랙 중 하나는 사람의 목소리를 흉내 낸 장산범의 소리다. 문장 끝에 기계처럼 끊기는 잡음이 섞여 있다.',
+            tapeTracks: [
+              { label: '트랙 A · 담임선생님', text: '“밤늦게까지 남지 말고 얼른 하교하렴.”', notes: [392, 440, 392] },
+              { label: '트랙 B · 실종된 민수', text: '“나 음악실 문 앞이야… 문 좀 열어줘… 열어줘…” (끝음 반복 잡음)', notes: [261, 261, 130] },
+              { label: '트랙 C · 음악부장', text: '“교탁 서랍 열쇠는 악보 아래에 숨겼어.”', notes: [523, 587, 659] }
+            ],
+            q: '장산범이 흉내 낸 가짜 목소리는 몇 번째 트랙이며, 그 트랙에서 반복된 단어는 무엇인가?',
+            opts: [
+              { text: '트랙 A — 하교하렴', ok: false, msg: '담임선생님의 목소리는 자연스럽다. 다시 들어보자.' },
+              { text: '트랙 B — “열어줘”가 부자연스럽게 반복된다', ok: true, msg: '정답! 장산범은 흉내 낸 말을 끝부분에서 기계적으로 되풀이한다.' },
+              { text: '트랙 C — 악보 아래', ok: false, msg: '음악부장의 안내 음성에는 잡음이 없다.' }
+            ],
+            noteTitle: '단서 ① 녹음테이프 분석',
+            note: '장산범은 [트랙 B] 민수의 목소리로 “열어줘”를 반복한다. 테이프 라벨 뒷면에 희미하게 적힌 숫자: 첫째 자리 [ 7 ], 셋째 자리 [ 4 ]'
+          },
+          {
+            id: 'memo',
+            num: 2,
+            name: '책상 밑 실종 학생의 메모',
+            doneLabel: '메모 해독 완료',
+            desc: '구겨진 오선지 여백에 급하게 휘갈긴 연필 글씨가 남아 있다.\n\n“절대 문 열지 마. 장산범은 눈으로 보지 않고 소리로만 속인다. 서랍 암호의 빈칸에 내가 태어난 달(3월)과 날짜(9일)를 순서대로 채워 넣어라!”',
+            q: '메모에 적힌 서랍 비밀번호의 둘째 자리와 넷째 자리 숫자는?',
+            opts: [
+              { text: '둘째 자리 3 / 넷째 자리 9', ok: true, msg: '메모의 숫자 퍼즐을 풀었다! 이제 네 자리 숫자가 모두 모였다.' },
+              { text: '둘째 자리 8 / 넷째 자리 0', ok: false, msg: '메모 끝부분에 학생이 적은 날짜(3월 9일)를 다시 확인하자.' },
+              { text: '둘째 자리 1 / 넷째 자리 7', ok: false, msg: '메모에 적힌 숫자와 일치하지 않는다.' }
+            ],
+            noteTitle: '단서 ② 실종 학생의 메모',
+            note: '서랍 비밀번호 빈칸: 둘째 자리 [ 3 ], 넷째 자리 [ 9 ]. (조합 순서: 7 - 3 - 4 - 9)'
+          },
+          {
+            id: 'drawer',
+            num: 3,
+            name: '교탁의 잠긴 서랍과 악기장',
+            doneLabel: '서랍 위치 확인 완료',
+            desc: '교탁 중앙 서랍에 4자리 숫자 자물쇠가 걸려 있다. 자물쇠 옆에는 “가짜 목소리에 속지 않은 자만이 열쇠를 얻어 출입문을 열 수 있다”고 새겨져 있다.',
+            q: '서랍 자물쇠를 열기 위해 필요한 것은?',
+            opts: [
+              { text: '녹음테이프(7, 4)와 학생 메모(3, 9)를 합친 4자리 비밀번호', ok: true, msg: '모든 단서가 하나로 이어졌다! 하단 [출입문 자물쇠 열기] 버튼을 눌러 탈출하자.' },
+              { text: '아무 숫자나 무작위로 눌러본다', ok: false, msg: '자물쇠를 잘못 건드리면 바깥의 장산범이 소리를 듣고 달려들 것이다.' }
+            ],
+            noteTitle: '단서 ③ 교탁 자물쇠 규칙',
+            note: '첫째[7] · 둘째[3] · 셋째[4] · 넷째[9] → 최종 탈출 비밀번호는 [ 7349 ] 이다.'
+          }
+        ],
+        cardSub: '목소리에 속지 않은 자의 기록'
+      },
+
+      /* [2] 측신 - 오래된 화장실과 부엌 탈출 */
+      cheuksin: {
+        short: '화장실',
+        roomTitle: '오래된 화장실과 부엌',
+        intro: '낡은 학교 구관의 화장실 문이 닫히고, 칸막이 너머에서 150cm가 넘는 긴 머리카락이 스르륵 풀리는 소리가 들린다. 부엌의 조왕신과 뒷간의 측신 사이의 금기를 바로잡아야 문을 열 수 있다.',
+        code: '6162',
+        codeHint: '측신이 나타나는 금기의 날(음력)과 잘못 놓인 물건의 단서를 조합하세요.',
+        scareTitle: '“누가 내 뒷간을 더럽혔느냐!”',
+        scareText: '천장 틈새로 칠흑 같은 긴 머리카락 다발이 쏟아져 내리며 출입문 손잡이를 휘감는다!',
+        plan: {
+          furn: [
+            F(16, 14, 40, 56, '1칸'), F(60, 14, 40, 56, '2칸'), F(104, 14, 40, 56, '3칸'),
+            T(80, 118, '화장실(측신)'),
+            F(20, 192, 64, 22, '세면대'),
+            F(176, 8, 8, 110), F(176, 160, 8, 92),
+            F(196, 16, 92, 28, '조리대'), F(300, 16, 44, 44, '아궁이(조왕)'),
+            F(310, 100, 34, 110, '선반', { rot: true }),
+            F(212, 168, 64, 40, '제사상'), T(250, 106, '부엌(조왕신)')
+          ],
+          door: D(40, 92),
+          clues: [
+            [242, 68, 1, '문전본풀이 기록'],
+            [150, 100, 2, '공간 배치도'],
+            [180, 139, 3, '경계에 놓인 물건']
+          ]
+        },
+        spots: [
+          {
+            id: 'munjeon',
+            num: 1,
+            name: '부엌 제사상의 문전본풀이 기록',
+            doneLabel: '신화 기록 확인 완료',
+            desc: '낡은 한지에 제주 무속신화 《문전본풀이》의 구절이 적혀 있다.\n“조왕신과 측도부인은 서로 원수라 한 공간의 물건을 섞지 말지어다. 특히 음력 6일, 16일, 26일은 측신이 강림하는 날이니 각별히 삼가라.”',
+            q: '측신이 나타난다고 믿어 출입을 삼갔던 금기의 날짜 숫자는?',
+            opts: [
+              { text: '음력 6일 · 16일 · 26일 (6, 16, 2)', ok: true, msg: '금기의 날짜 숫자를 확인했다!' },
+              { text: '음력 1일 · 15일', ok: false, msg: '기록에 적힌 숫자 6이 들어간 날짜를 다시 보자.' }
+            ],
+            noteTitle: '단서 ① 문전본풀이 금기일',
+            note: '측신의 날: 6일, 16일, 26일 → 앞 세 자리 숫자 [ 6 - 1 - 6 ]'
+          },
+          {
+            id: 'layout',
+            num: 2,
+            name: '벽면에 붙은 공간 배치도',
+            doneLabel: '금기 규칙 파악 완료',
+            desc: '화장실과 부엌 사이의 벽에 붉은 선이 그어져 있다. “부엌에서 쓰는 두 번째(2) 바가지를 화장실에 가져다 둔 자, 측신의 노여움을 살 것이다.”',
+            q: '금기를 어긴 물건은 부엌의 몇 번째 물건인가?',
+            opts: [
+              { text: '두 번째(2) 바가지', ok: true, msg: '잘못 옮겨진 물건의 번호를 알아냈다!' },
+              { text: '다섯 번째(5) 솥뚜껑', ok: false, msg: '배치도에는 두 번째 바가지라고 적혀 있다.' }
+            ],
+            noteTitle: '단서 ② 공간 배치도',
+            note: '금기를 어긴 부엌 물건 번호: [ 2 ]'
+          },
+          {
+            id: 'item',
+            num: 3,
+            name: '경계 문턱에 놓인 물건',
+            doneLabel: '물건 제자리 배치 완료',
+            desc: '화장실 세면대 옆에 부엌용 바가지가 놓여 있다. 바가지를 조리대 위로 돌려놓자 바닥에 4자리 순서가 드러난다: [측신의 날 6, 16] + [물건 번호 2].',
+            q: '바가지를 제자리에 돌려놓았는가?',
+            opts: [
+              { text: '조리대 위로 바가지를 옮겨 금기를 풀었다', ok: true, msg: '스산한 기운이 조금 가라앉았다. 비밀번호 [6162]로 출입문을 열자!' }
+            ],
+            noteTitle: '단서 ③ 경계 정화 완료',
+            note: '최종 조합 비밀번호: [ 6162 ]'
+          }
+        ],
+        cardSub: '화장실에 남겨진 흔적'
+      },
+
+      /* [3] 두억시니 - 폐쇄된 보건실 탈출 */
+      dueoksini: {
+        short: '보건실',
+        roomTitle: '폐쇄된 보건실',
+        intro: '약장 유리가 깨지며 알 수 없는 검은 역병의 냉기가 보건실을 채운다. 문헌 속 역병 귀신 ‘두억신’의 기록과 환자 일지를 해독해야만 잠긴 약품 서랍과 출입문을 열 수 있다.',
+        code: '1577',
+        codeHint: '조선 시대 문헌에서 두억신이 유행시킨 감염병의 발생 연도 4자리를 찾으세요.',
+        scareTitle: '“역병의 기운이 문턱을 넘는다…”',
+        scareText: '침대 커튼이 거세게 펄럭이며 사나운 야차의 그림자가 벽면을 가득 뒤덮는다!',
+        plan: {
+          furn: [
+            F(16, 16, 110, 40, '침대 A'), F(16, 72, 110, 40, '침대 B'),
+            F(250, 12, 92, 26, '잠긴 약장', { hi: true }),
+            F(200, 100, 90, 34, '진료 책상'), F(236, 142, 18, 18),
+            F(318, 60, 26, 120, '서류장', { rot: true }),
+            F(20, 196, 64, 24, '세면대')
+          ],
+          door: D(250, 302),
+          clues: [
+            [296, 172, 1, '역병 기록문'],
+            [144, 64, 2, '환자 기록표'],
+            [272, 117, 3, '낡은 진료일지']
+          ]
+        },
+        spots: [
+          {
+            id: 'plague_doc',
+            num: 1,
+            name: '서류장의 옛 문헌 역병 기록문',
+            doneLabel: '1577년 문헌 확인 완료',
+            desc: '조선 시대 문헌 사본이 펼쳐져 있다. “선조 10년(1577년), 기이한 역병이 크게 돌았으니 백성들은 이를 옮기는 사나운 귀신을 ‘두억신’이라 불렀다.”',
+            q: '문헌에 기록된 두억신 역병의 발생 연도는?',
+            opts: [
+              { text: '1577년', ok: true, msg: '문헌 속 결정적 연도를 확인했다!' },
+              { text: '1890년', ok: false, msg: '문헌에 적힌 조선 시대 연도를 다시 읽자.' }
+            ],
+            noteTitle: '단서 ① 역병 기록문',
+            note: '문헌 속 두억신 역병 발생 연도: [ 1577 ]'
+          },
+          {
+            id: 'patient_chart',
+            num: 2,
+            name: '침대 옆 환자 기록표',
+            doneLabel: '발병 순서 확인 완료',
+            desc: '발열 → 오한 → 헛소리 순으로 증상이 기록되어 있으며, 차트 하단에 “해독 열쇠는 오직 첫 문헌의 4자리 연도에 있다”고 적혀 있다.',
+            q: '환자 기록표가 가리키는 암호의 기준은?',
+            opts: [
+              { text: '첫 문헌에 적힌 4자리 연도', ok: true, msg: '진료일지에서 최종 확인만 남았다.' },
+              { text: '환자 수 3명', ok: false, msg: '차트 하단의 붉은 글씨를 확인하자.' }
+            ],
+            noteTitle: '단서 ② 환자 기록표',
+            note: '암호 기준: 두억신 최초 문헌 연도 4자리'
+          },
+          {
+            id: 'medical_log',
+            num: 3,
+            name: '진료 책상의 낡은 진료일지',
+            doneLabel: '약품 서랍 열쇠 확인',
+            desc: '마지막 페이지에 양호교사의 글씨가 남아 있다. “약장 자물쇠에 1577을 입력하면 비상 출입문 열쇠를 꺼낼 수 있다.”',
+            q: '약장 자물쇠의 4자리 번호는 무엇인가?',
+            opts: [
+              { text: '1577', ok: true, msg: '번호가 맞다! 하단 잠금해제 패드에 [1577]을 입력하자.' }
+            ],
+            noteTitle: '단서 ③ 낡은 진료일지',
+            note: '최종 비밀번호: [ 1577 ]'
+          }
+        ],
+        cardSub: '역병의 기록'
+      },
+
+      /* [4] 하나코상 - 여자 화장실 세 번째 칸 탈출 */
+      hanako: {
+        short: '화장실 3칸',
+        roomTitle: '여자 화장실 세 번째 칸',
+        intro: '똑, 똑, 똑… 세 번의 노크 소리와 함께 여자 화장실 문이 굳게 잠겼다. 빨간 멜빵치마의 소녀가 기다리는 세 번째 칸의 규칙을 풀어 밖으로 나가야 한다.',
+        code: '3338',
+        codeHint: '칸 번호(3), 두드리는 횟수(3), 칸에 남은 3과 소문 시작 연도 끝자리(8)를 조합하세요.',
+        scareTitle: '“네… 여기 있어요…”',
+        scareText: '세 번째 칸 문틈 아래로 창백하고 작은 손이 스르르 뻗어 나오며 발목을 잡으려 한다!',
+        plan: {
+          furn: [
+            F(20, 14, 52, 70, '1', { ly: 55 }),
+            F(82, 14, 52, 70, '2', { ly: 55 }),
+            F(144, 14, 52, 70, '3 (하나코)', { ly: 55, hi: true }),
+            F(206, 14, 52, 70, '4', { ly: 55 }),
+            F(268, 14, 52, 70, '5', { ly: 55 }),
+            F(20, 160, 120, 24, '세면대'),
+            F(20, 192, 120, 6, '거울', { ly: 214 }),
+            F(300, 170, 44, 56, '청소함')
+          ],
+          door: D(250, 302),
+          clues: [
+            [46, 106, 1, '화장실 칸 번호'],
+            [80, 142, 2, '학생의 괴담 수첩'],
+            [170, 106, 3, '세 번째 칸의 문']
+          ]
+        },
+        spots: [
+          {
+            id: 'stall_num',
+            num: 1,
+            name: '화장실 칸 번호 표지판',
+            doneLabel: '칸 위치 확인 완료',
+            desc: '총 5개의 칸 중 유독 안쪽에서 세 번째(3) 칸의 문만 붉은색으로 칠해져 있다.',
+            q: '하나코상이 나타난다고 알려진 칸은 몇 번째인가?',
+            opts: [
+              { text: '안쪽에서 세 번째(3) 칸', ok: true, msg: '첫 번째 숫자 [3]을 확보했다!' },
+              { text: '가장 바깥쪽 첫 번째(1) 칸', ok: false, msg: '붉게 칠해진 세 번째 칸을 확인하자.' }
+            ],
+            noteTitle: '단서 ① 화장실 칸 번호',
+            note: '하나코상의 위치: [ 3 ]번째 칸'
+          },
+          {
+            id: 'student_diary',
+            num: 2,
+            name: '세면대 위 학생의 괴담 수첩',
+            doneLabel: '호출 규칙 해독 완료',
+            desc: '수첩에 호출 주문이 적혀 있다.\n“세 번째(3) 칸 문을 세 번(3) 두드리고 하나코상을 세 번(3) 부른다. 1948년 이와테현 소문에서 시작된 숫자 8을 마지막에 더하라.”',
+            tapeTracks: [
+              { label: '호출 의식 재현', text: '“똑, 똑, 똑 — 하나코상, 놀자”', knockCount: 3 }
+            ],
+            q: '수첩에 적힌 호출 규칙의 숫자 배열은?',
+            opts: [
+              { text: '3 (칸) - 3 (노크) - 3 (호출) - 8 (1948년의 끝자리)', ok: true, msg: '호출 암호 네 자리를 모두 알아냈다!' },
+              { text: '1 - 2 - 3 - 4', ok: false, msg: '수첩에 강조된 숫자 3의 반복과 1948년의 끝자리 8을 보자.' }
+            ],
+            noteTitle: '단서 ② 학생의 괴담 수첩',
+            note: '암호 배열: [ 3 - 3 - 3 - 8 ]'
+          },
+          {
+            id: 'third_door',
+            num: 3,
+            name: '세 번째 칸의 잠긴 문고리',
+            doneLabel: '문고리 각인 확인',
+            desc: '세 번째 칸 문 안쪽에 열쇠가 매달려 있고, 출입문 번호판에 [ 3 3 3 8 ] 이라 새겨져 있다.',
+            q: '출입문 비밀번호를 확인했는가?',
+            opts: [
+              { text: '확인 완료! 출입문 자물쇠에 3338을 입력한다', ok: true, msg: '이제 출입문 자물쇠를 열 수 있다!' }
+            ],
+            noteTitle: '단서 ③ 세 번째 칸 문고리',
+            note: '최종 비밀번호: [ 3338 ]'
+          }
+        ],
+        cardSub: '세 번째 화장실'
+      },
+
+      /* [5] 쿠치사케온나 - 복도와 교실 탈출 */
+      kuchisake: {
+        short: '복도와 교실',
+        roomTitle: '폐교의 복도와 교실',
+        intro: '붉은 코트를 입은 여인이 복도 끝 형광등 아래 서서 흰 마스크를 만지작거린다. “내가 예쁘니?” 그녀의 질문에 속지 않고 거울 속 진실을 읽어내야 탈출할 수 있다.',
+        code: '1979',
+        codeHint: '쿠치사케온나 소문이 전국으로 확산된 연도와 거울 반전 문구를 확인하세요.',
+        scareTitle: '“내가… 예쁘니? (私、きれい？)”',
+        scareText: '여인이 순식간에 코앞까지 다가와 마스크를 벗어 젖히며 귀밑까지 찢어진 붉은 입을 드러낸다!',
+        plan: {
+          furn: [
+            F(20, 14, 120, 14, '사물함', { ly: 44 }),
+            F(200, 14, 90, 14, '신문 게시판', { ly: 44 }),
+            F(318, 40, 10, 40),
+            T(180, 72, '어두운 복도'),
+            F(8, 96, 142, 6), F(200, 96, 152, 6),
+            F(150, 108, 60, 18, '교탁')
+          ].concat(G(60, 138, 3, 3, 72, 34, 52, 20), [T(312, 170, '교실')]),
+          door: { x1: 352, y1: 28, x2: 352, y2: 80, lx: 322, ly: 34 },
+          clues: [
+            [245, 66, 1, '괴담이 실린 신문'],
+            [296, 60, 2, '거울과 마스크'],
+            [236, 117, 3, '질문 카드']
+          ]
+        },
+        spots: [
+          {
+            id: 'newspaper',
+            num: 1,
+            name: '게시판의 낡은 지방 신문',
+            doneLabel: '신문 기사 확인 완료',
+            desc: '1979년 발행된 신문 스크랩이 붙어 있다.\n“1978년 말 기후현에서 시작된 ‘입 찢어진 여자’ 소문이 올해(1979년) 전국 초등학교로 확산되어 집단 하교 조치가 내려졌다.”',
+            q: '쿠치사케온나 소문이 신문 보도를 타고 전국으로 대유행한 연도는?',
+            opts: [
+              { text: '1979년', ok: true, msg: '신문에 대문짝만하게 실린 연도 [1979]를 확인했다!' },
+              { text: '1948년', ok: false, msg: '기사 상단의 발행 연도를 다시 확인하자.' }
+            ],
+            noteTitle: '단서 ① 낡은 신문 스크랩',
+            note: '소문 대유행 연도: [ 1979 ]'
+          },
+          {
+            id: 'mirror_mask',
+            num: 2,
+            name: '사물함의 깨진 거울과 마스크',
+            doneLabel: '거울 문자 반전 해독',
+            desc: '피 묻은 마스크 옆 거울에 좌우가 뒤집힌 글씨가 적혀 있다. 거울 반전 버튼을 눌러 원래 글씨를 읽어보자.',
+            mirrorText: '9791 는호번 문출탈',
+            q: '거울에 비친 숫자를 올바른 방향으로 읽으면?',
+            opts: [
+              { text: '1979', ok: true, msg: '거울 속 좌우 반전 글씨 [탈출문 번호는 1979]를 해독했다!' },
+              { text: '9791', ok: false, msg: '거울에 비친 글씨는 좌우가 반대다. [거울 반전] 버튼을 눌러보자!' }
+            ],
+            noteTitle: '단서 ② 거울 속 반전 글씨',
+            note: '거울 반전 해독 결과: [ 탈출문 번호는 1979 ]'
+          },
+          {
+            id: 'question_card',
+            num: 3,
+            name: '교탁 위 “내가 예쁘니?” 질문 카드',
+            doneLabel: '질문 대처법 확인',
+            desc: '카드 뒷면에 대처법이 적혀 있다. “예쁘다고도, 안 예쁘다고도 답하지 말고 ‘평범하다’고 답하거나 별갑엿을 던진 뒤 즉시 출입문 암호 1979를 눌러 빠져나가라.”',
+            q: '여인이 “내가 예쁘니?”라고 물을 때 가장 현명한 대처는?',
+            opts: [
+              { text: '“글쎄, 평범한 것 같은데?”라고 답해 주춤하게 만든다', ok: true, msg: '완벽하다! 여인이 망설이는 틈에 출입문 자물쇠 [1979]를 열자!' },
+              { text: '“응, 정말 예뻐!”라고 바로 대답한다', ok: false, msg: '그렇게 답하면 “그럼 너도 나랑 똑같이 만들어 줄게”라며 다가온다!' }
+            ],
+            noteTitle: '단서 ③ 질문 카드 대처법',
+            note: '최종 비밀번호: [ 1979 ]'
+          }
+        ],
+        cardSub: '아름다움의 질문'
+      },
+
+      /* [6] 놋페라보 - 폐교 미술실 탈출 */
+      nopperabo: {
+        short: '미술실',
+        roomTitle: '폐교 미술실',
+        intro: '이젤 위의 초상화들이 모두 눈·코·입이 지워진 채 당신을 향하고 있다. 밤길에서 만난 여인도, 도망쳐 들어간 소바 가게 주인도 얼굴이 없었다. 사라진 얼굴의 규칙을 풀어 미술실을 나가자.',
+        code: '1904',
+        codeHint: '고이즈미 야쿠모의 『괴담』 출간 연도이자 그림 속에 숨겨진 4자리 숫자를 찾으세요.',
+        scareTitle: '“내 얼굴에… 뭐가 이상한가요?”',
+        scareText: '석고상이 고개를 돌리며 손바닥으로 얼굴을 쓸어내리자 눈·코·입이 흔적도 없이 사라진다!',
+        plan: {
+          furn: [
+            F(24, 14, 60, 40, '초상화'), F(100, 14, 60, 40, '액자'), F(176, 14, 60, 40, '액자'),
+            F(300, 14, 44, 70, '석고상 선반', { rot: true }),
+            F(40, 100, 40, 40, '이젤 1'), F(120, 100, 40, 40, '이젤 2'),
+            F(200, 110, 130, 60, '작업대'),
+            F(20, 196, 70, 26, '싱크대'), F(200, 196, 80, 30, '서랍장', { hi: true })
+          ],
+          door: D(250, 302),
+          clues: [
+            [54, 70, 1, '얼굴 없는 초상화'],
+            [234, 140, 2, '「무지나」 괴담 기록'],
+            [140, 158, 3, '소바 가게 스케치']
+          ]
+        },
+        spots: [
+          {
+            id: 'portrait',
+            num: 1,
+            name: '벽면의 얼굴 없는 초상화',
+            doneLabel: '초상화 특징 확인 완료',
+            desc: '달걀처럼 매끈한 얼굴만 그려진 유화다. 액자 모서리에 눈(0), 코(0), 입(0)이 모두 없다는 표시와 함께 캔버스 뒷면에 [ 19-- ] 이라 적혀 있다.',
+            q: '놋페라보 초상화의 가장 두드러진 특징은?',
+            opts: [
+              { text: '눈·코·입이 전혀 없는 매끈한 얼굴', ok: true, msg: '초상화의 특징과 앞 두 자리 숫자 [19]를 확인했다!' },
+              { text: '입이 귀밑까지 찢어져 있다', ok: false, msg: '그것은 쿠치사케온나의 특징이다.' }
+            ],
+            noteTitle: '단서 ① 얼굴 없는 초상화',
+            note: '눈·코·입이 없는 요괴. 캔버스 뒷면 앞자리: [ 19 ]'
+          },
+          {
+            id: 'mujina_text',
+            num: 2,
+            name: '작업대 위 「무지나」 괴담 기록문',
+            doneLabel: '『괴담』 출간 연도 확인',
+            desc: '고이즈미 야쿠모가 1904년 발표한 책 『괴담(Kwaidan)』의 「무지나」 원문이 놓여 있다. “기노쿠니자카 밤길에서 얼굴 없는 여인을 보고 소바 가게로 도망쳤으나 주인마저 얼굴이 없었다.”',
+            q: '「무지나」가 수록된 고이즈미 야쿠모의 『괴담』 출간 연도는?',
+            opts: [
+              { text: '1904년', ok: true, msg: '연도 네 자리 [1904]가 완성되었다!' },
+              { text: '1890년', ok: false, msg: '1890년은 일본 도착 연도이고, 『괴담』 출간은 1904년이다.' }
+            ],
+            noteTitle: '단서 ② 「무지나」 괴담 기록',
+            note: '『괴담』 출간 연도: [ 1904 ]'
+          },
+          {
+            id: 'soba_sketch',
+            num: 3,
+            name: '이젤 위 소바 가게 스케치',
+            doneLabel: '서랍 암호 확인 완료',
+            desc: '소바 가게 등불 아래 [ 1904 ] 라는 숫자가 선명하게 그려져 있다. 서랍장에서 열쇠를 꺼내 미술실 문을 열 수 있다.',
+            q: '서랍장과 출입문을 여는 4자리 번호는?',
+            opts: [
+              { text: '1904', ok: true, msg: '모든 단서가 일치한다! 하단 버튼으로 [1904]를 입력하자.' }
+            ],
+            noteTitle: '단서 ③ 소바 가게 스케치',
+            note: '최종 비밀번호: [ 1904 ]'
+          }
+        ],
+        cardSub: '사라진 얼굴'
+      }
+    };
+
+    /* ==========================================================================
+       4. 상태 관리 (직접 라우팅 방식 적용 — iframe 및 로컬 환경 100% 호환)
+       ========================================================================== */
+    var KEY_SEEN = 'gwiyaje-seen-v2';
+    var KEY_CLEAR = 'gwiyaje-cleared-v2';
+    var memSeen = [];
+    var memCleared = [];
+    var filter = 'all';
+    var currentView = { page: 'list', id: null };
+
+    var gameState = {
+      ghostId: 'jangsanbeom',
+      found: {},
+      notes: [],
+      tension: 1,
+      scareShown: false,
+      codeInput: '',
+      modal: null,
+      escaped: false
+    };
+
+    function getList(key, fallback) {
+      try {
+        var data = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(data) ? data : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveList(key, arr) {
+      try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {}
+    }
+
+    function markSeen(id) {
+      var list = getList(KEY_SEEN, memSeen).slice();
+      if (list.indexOf(id) === -1) list.push(id);
+      memSeen = list;
+      saveList(KEY_SEEN, list);
+    }
+
+    function markCleared(id) {
+      var list = getList(KEY_CLEAR, memCleared).slice();
+      if (list.indexOf(id) === -1) list.push(id);
+      memCleared = list;
+      saveList(KEY_CLEAR, list);
+    }
+
+    function findGhost(id) {
+      for (var i = 0; i < GHOSTS.length; i++) {
+        if (GHOSTS[i].id === id) return GHOSTS[i];
+      }
+      return GHOSTS[0];
+    }
+
+    function app() { return document.getElementById('app'); }
+
+    function navigate(page, id) {
+      currentView = { page: page, id: id || null };
+      window.scrollTo(0, 0);
+      if (page === 'play' && id && GAMES[id]) {
+        startGame(id);
+      } else if (page === 'detail' && id) {
+        renderDetail(findGhost(id));
+      } else {
+        renderList();
+      }
+    }
+
+    /* ==========================================================================
+       5. SVG 그래픽 생성 헬퍼 (인터랙티브 평면도 & 탈출 부적 카드)
+       ========================================================================== */
+    function renderInteractivePlanSvg(g, game) {
+      var p = game.plan;
+      var s = '<svg viewBox="0 0 360 260" role="img" aria-label="' + g.name + ' 방탈출 평면도">';
+      s += '<rect class="fl-room" x="8" y="8" width="344" height="244" rx="4"/>';
+
+      p.furn.forEach(function (it) {
+        if (it.t) {
+          s += '<text class="fl-txt" x="' + it.x + '" y="' + it.y + '">' + it.t + '</text>';
+          return;
+        }
+        s += '<rect class="fl-furn' + (it.hi ? ' fl-hi' : '') + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" rx="2"/>';
+        if (it.l) {
+          if (it.rot) {
+            s += '<text class="fl-txt" transform="translate(' + (it.x + it.w / 2 + 3) + ' ' + (it.y + it.h / 2) + ') rotate(-90)">' + it.l + '</text>';
+          } else {
+            s += '<text class="fl-txt" x="' + (it.x + it.w / 2) + '" y="' + (it.ly || (it.y + it.h / 2 + 3)) + '">' + it.l + '</text>';
+          }
+        }
+      });
+
+      var d = p.door;
+      s += '<line class="fl-door" x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 + '"/>';
+      s += '<text class="fl-txt" style="fill:var(--tube);font-weight:700" x="' + d.lx + '" y="' + d.ly + '">출입문</text>';
+
+      p.clues.forEach(function (c, idx) {
+        var spot = game.spots[idx];
+        var isDone = spot && gameState.found[spot.id];
+        s += '<g class="map-hotspot" data-spot="' + (spot ? spot.id : '') + '" role="button" tabindex="0" aria-label="단서 ' + c[2] + ' 조사">';
+        s += '<circle class="fl-clue' + (isDone ? ' done' : '') + '" cx="' + c[0] + '" cy="' + c[1] + '" r="12"/>';
+        s += '<text class="fl-num" x="' + c[0] + '" y="' + (c[1] + 4) + '">' + (isDone ? '✓' : c[2]) + '</text>';
+        s += '</g>';
+      });
+
+      return s + '</svg>';
+    }
+
+    function motifSvg(id) {
+      if (id === 'jangsanbeom') {
+        return '<path class="cd-hill" d="M28 232 L92 146 L128 186 L176 112 L272 232 Z"/>' +
+          '<path class="cd-wave" opacity="1" d="M214 80 A12 12 0 0 1 214 104"/>' +
+          '<path class="cd-wave" opacity="0.7" d="M222 70 A24 24 0 0 1 222 114"/>' +
+          '<path class="cd-wave" opacity="0.4" d="M230 60 A36 36 0 0 1 230 124"/>' +
+          '<circle class="fl-clue" cx="204" cy="92" r="3.5"/>';
+      }
+      if (id === 'cheuksin') {
+        return '<rect class="cd-hill" x="105" y="82" width="90" height="148"/>' +
+          '<path class="cd-inner" d="M135 82 V230 M165 82 V230"/>' +
+          '<rect class="cd-inner" x="122" y="96" width="56" height="14"/>' +
+          '<circle class="fl-clue" cx="184" cy="170" r="4"/>';
+      }
+      if (id === 'dueoksini') {
+        return '<rect class="cd-hill" x="95" y="76" width="110" height="154"/>' +
+          '<path class="cd-inner" d="M112 106 H188 M112 126 H188 M112 146 H188 M112 166 H160"/>' +
+          '<circle class="cd-wave" cx="170" cy="196" r="16" stroke-dasharray="4 4"/>';
+      }
+      if (id === 'hanako') {
+        return '<rect class="cd-hill" x="60" y="92" width="56" height="136"/>' +
+          '<rect class="cd-hill" x="122" y="92" width="56" height="136"/>' +
+          '<rect class="cd-hill" x="184" y="92" width="56" height="136" style="stroke:var(--tube);stroke-width:2.5"/>' +
+          '<text class="cd-small" x="88" y="124" style="letter-spacing:0">1</text>' +
+          '<text class="cd-small" x="150" y="124" style="letter-spacing:0">2</text>' +
+          '<text class="cd-small" x="212" y="124" style="letter-spacing:0;fill:var(--tube)">3</text>';
+      }
+      if (id === 'kuchisake') {
+        return '<rect class="cd-hill" x="102" y="128" width="96" height="60" rx="26"/>' +
+          '<path class="cd-wave" opacity="0.5" d="M102 146 Q70 158 102 176 M198 146 Q230 158 198 176"/>' +
+          '<path class="cd-inner" d="M114 148 H186 M114 158 H186 M114 168 H186"/>';
+      }
+      return '<rect class="cd-inner" x="80" y="76" width="140" height="154"/>' +
+        '<ellipse class="cd-hill" cx="150" cy="153" rx="46" ry="62" style="stroke:var(--tube)"/>';
+    }
+
+    function renderTalismanCard(g, game) {
+      return '<div class="cardimg">' +
+        '<svg viewBox="0 0 300 410" role="img" aria-label="' + g.name + ' 탈출 기념 부적">' +
+        '<rect class="cd-frame" x="6" y="6" width="288" height="398" rx="6"/>' +
+        '<rect class="cd-inner" x="16" y="16" width="268" height="378" rx="3"/>' +
+        '<text class="cd-small" x="150" y="46">귀야제 鬼夜祭 · 폐교 탈출 기록</text>' +
+        motifSvg(g.id) +
+        '<text class="cd-name" x="150" y="294">' + g.name + '</text>' +
+        '<text class="cd-sub" x="150" y="322">' + game.cardSub + '</text>' +
+        '<g transform="translate(150 364) rotate(-5)">' +
+        '<rect class="cd-stamp-box" x="-64" y="-16" width="128" height="30" rx="3"/>' +
+        '<text class="cd-stamp" x="0" y="5">생환 확인 완료</text>' +
+        '</g>' +
+        '</svg></div>';
+    }
+
+    /* ==========================================================================
+       6. 화면 렌더링 (목록 / 괴이 상세 도감 / 방탈출 게임 플레이)
+       ========================================================================== */
+    function topbarHtml(backPage, backId, backLabel) {
+      var soundOn = SoundFX.isOn();
+      return '<div class="topbar">' +
+        '<button type="button" class="mark" data-nav="list">' + TORII + '<span>鬼夜祭 · 귀야제</span></button>' +
+        '<div class="nav-actions">' +
+        '<button type="button" class="sound-btn' + (soundOn ? ' on' : '') + '" id="toggleSound">' +
+        (soundOn ? '🔊 효과음 ON' : '🔇 효과음 OFF') + '</button>' +
+        (backLabel ? '<button type="button" class="back" data-nav="' + backPage + '" data-id="' + (backId || '') + '">' + backLabel + '</button>' : '<span class="back">폐교 괴이 조사 기록</span>') +
+        '</div></div>';
+    }
+
+    function renderList() {
+      document.body.classList.remove('in-game');
+      var seen = getList(KEY_SEEN, memSeen);
+      var cleared = getList(KEY_CLEAR, memCleared);
+
+      var seenSlots = '';
+      var clearSlots = '';
+      for (var i = 0; i < GHOSTS.length; i++) {
+        seenSlots += '<i class="' + (seen.indexOf(GHOSTS[i].id) !== -1 ? 'on' : '') + '"></i>';
+        clearSlots += '<i class="' + (cleared.indexOf(GHOSTS[i].id) !== -1 ? 'on' : '') + '"></i>';
+      }
+
+      var filtered = GHOSTS.filter(function (g) {
+        return filter === 'all' || g.origin === filter;
+      });
+
+      var cardsHtml = filtered.map(function (g) {
+        var isSeen = seen.indexOf(g.id) !== -1;
+        var isCleared = cleared.indexOf(g.id) !== -1;
+        var originLabel = g.origin === 'kr' ? '한국 전승' : '일본 전승';
+        var sealText = isCleared ? '★ 탈출 생환' : (isSeen ? '✓ 열람 완료' : '미조사');
+
+        return '<li class="card">' +
+          '<div>' +
+            '<div class="card-head">' +
+              '<h3>' + g.name + (g.alt ? '<span class="alt">' + g.alt + '</span>' : '') + '</h3>' +
+              '<span class="stamp ' + g.origin + '">' + originLabel + '</span>' +
+            '</div>' +
+            '<p>' + g.tagline + '</p>' +
+          '</div>' +
+          '<div>' +
+            '<div class="kind">' +
+              '<span>' + g.kind + ' · ' + g.roomLabel + '</span>' +
+              '<span class="seal ' + (isCleared || isSeen ? 'done' : 'todo') + '">' + sealText + '</span>' +
+            '</div>' +
+            '<div class="card-btns">' +
+              '<button type="button" class="card-btn" data-nav="detail" data-id="' + g.id + '">📖 괴이 기록</button>' +
+              '<button type="button" class="card-btn play" data-nav="play" data-id="' + g.id + '">🚪 방탈출 시작</button>' +
+            '</div>' +
+          '</div>' +
+        '</li>';
+      }).join('');
+
+      app().innerHTML =
+        topbarHtml() +
+        '<header class="hero">' +
+          '<p class="eyebrow">2026 GWIYAJE HORROR ARCHIVE & ESCAPE</p>' +
+          '<h1 class="title">귀야제<small>鬼夜祭 · 괴이 도감</small></h1>' +
+          '<p class="lede">한국과 일본의 옛 문헌·민간신앙·학교 괴담 속에 깃든 여섯 괴이의 기록을 열람하고, 저주받은 폐교의 각 방에 갇혀 단서를 조합해 탈출하세요.</p>' +
+        '</header>' +
+        '<div class="progress-grid">' +
+          '<div class="progress"><span class="txt">도감 열람 <b>' + seen.length + '/' + GHOSTS.length + '</b></span><div class="slots">' + seenSlots + '</div></div>' +
+          '<div class="progress"><span class="txt">방탈출 생환 <b>' + cleared.length + '/' + GHOSTS.length + '</b></span><div class="slots">' + clearSlots + '</div></div>' +
+        '</div>' +
+        '<button type="button" class="play-banner" data-nav="play" data-id="jangsanbeom">' +
+          '<div>' +
+            '<span>RECOMMENDED SCENARIO · 가로 전용 풀스크린 방탈출</span>' +
+            '<b>🚪 폐교 음악실 탈출 — 장산범의 목소리를 간파하라</b>' +
+          '</div>' +
+          '<i>→</i>' +
+        '</button>' +
+        '<div class="chips" role="group" aria-label="전승 국가 필터">' +
+          '<button type="button" class="chip" data-f="all" aria-pressed="' + (filter === 'all') + '">전체 (6)</button>' +
+          '<button type="button" class="chip" data-f="kr" aria-pressed="' + (filter === 'kr') + '">한국 괴이 (3)</button>' +
+          '<button type="button" class="chip" data-f="jp" aria-pressed="' + (filter === 'jp') + '">일본 괴이 (3)</button>' +
+        '</div>' +
+        '<ul class="grid">' + cardsHtml + '</ul>' +
+        '<footer class="foot">鬼夜祭 · 귀야제 폐교 괴이 도감 및 방탈출 체험관</footer>';
+    }
+
+    function renderDetail(g) {
+      document.body.classList.remove('in-game');
+      markSeen(g.id);
+      var lore = LORE[g.id];
+      var originLabel = g.origin === 'kr' ? '한국 전승' : '일본 전승';
+
+      var factsHtml = g.facts.map(function (f) {
+        return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>';
+      }).join('');
+
+      var storyHtml = g.story.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+      var funHtml = g.fun.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+
+      var loreBlocksHtml = '';
+      if (lore) {
+        loreBlocksHtml = '<section class="sec lore"><h2>전승 심층 기록</h2>' +
+          lore.blocks.map(function (b) { return '<h3>' + b[0] + '</h3><p>' + b[1] + '</p>'; }).join('') +
+          '<ul class="tl">' + lore.tl.map(function (t) { return '<li><b>' + t[0] + '</b><span>' + t[1] + '</span></li>'; }).join('') + '</ul>' +
+          '</section>';
+      }
+
+      var moreBtns = GHOSTS.filter(function (x) { return x.id !== g.id; }).map(function (x) {
+        return '<button type="button" data-nav="detail" data-id="' + x.id + '">' + x.name + '</button>';
+      }).join('');
+
+      app().innerHTML =
+        topbarHtml('list', '', '← 도감 목록으로') +
+        '<article class="record">' +
+          '<span class="stamp ' + g.origin + '">' + originLabel + '</span>' +
+          '<h1>' + g.name + '</h1>' +
+          (g.alt ? '<p class="alt">' + g.alt + '</p>' : '') +
+          '<p class="tagline">“' + g.tagline + '”</p>' +
+          '<button type="button" class="escape-link primary" data-nav="play" data-id="' + g.id + '">' +
+            '<div>' +
+              '<span>INTERACTIVE ESCAPE · 가로 전용 방탈출</span>' +
+              '<b>🚪 ' + g.roomLabel + ' 탈출 시작하기</b>' +
+            '</div>' +
+            '<i>→</i>' +
+          '</button>' +
+          '<dl class="facts">' + factsHtml + '</dl>' +
+          '<section class="sec"><h2>괴이 개요</h2>' + storyHtml + '</section>' +
+          '<section class="sec fun"><h2>민속 · 비화</h2>' + funHtml +
+            (g.source ? '<p class="source">출처: ' + g.source + '</p>' : '') +
+          '</section>' +
+          loreBlocksHtml +
+          '<div class="more"><h2>다른 괴이 기록 열람</h2><div class="row">' +
+            '<button type="button" class="all" data-nav="list">전체 목록</button>' + moreBtns +
+          '</div></div>' +
+        '</article>' +
+        '<footer class="foot">鬼夜祭 · 귀야제 폐교 괴이 도감</footer>';
+    }
+
+    function startGame(id) {
+      gameState = {
+        ghostId: id,
+        found: {},
+        notes: [],
+        tension: 1,
+        scareShown: false,
+        codeInput: '',
+        modal: null,
+        escaped: false
+      };
+      renderGame();
+    }
+
+    function renderGame() {
+      document.body.classList.add('in-game');
+      var g = findGhost(gameState.ghostId);
+      var game = GAMES[g.id];
+
+      // 탈출 성공 화면 (가로 전용 2단 배치)
+      if (gameState.escaped) {
+        markCleared(g.id);
+        var nextIdx = (GHOSTS.indexOf(g) + 1) % GHOSTS.length;
+        var nextGhost = GHOSTS[nextIdx];
+
+        app().innerHTML =
+          topbarHtml('list', '', '← 괴이 도감') +
+          '<section class="clear-layout">' +
+            '<div>' + renderTalismanCard(g, game) + '</div>' +
+            '<div class="clear-info">' +
+              '<span class="stamp ' + g.origin + '">탈출 성공 · 생환</span>' +
+              '<h1>' + game.short + ' 탈출 완료!</h1>' +
+              '<p style="color:var(--muted);font-size:14px;margin:0 0 16px;">' + g.name + '의 함정과 속임수를 간파하고 무사히 문밖으로 빠져나왔습니다.</p>' +
+              '<div style="display:grid;gap:8px;max-width:360px;">' +
+                '<button type="button" class="btn main wide" data-nav="play" data-id="' + nextGhost.id + '">다음 방탈출: ' + nextGhost.name + ' (' + GAMES[nextGhost.id].short + ') →</button>' +
+                '<button type="button" class="btn wide" id="replayBtn">🔄 이 방 다시 플레이하기</button>' +
+                '<button type="button" class="btn wide" data-nav="list">📖 괴이 도감 목록으로 돌아가기</button>' +
+              '</div>' +
+            '</div>' +
+          '</section>';
+        return;
+      }
+
+      // 공포 게이지 바
+      var tensBars = '';
+      for (var i = 1; i <= 5; i++) {
+        tensBars += '<i class="' + (i <= gameState.tension ? 'on' : '') + '"></i>';
+      }
+
+      // 조사 지점 리스트
+      var spotsHtml = game.spots.map(function (sp) {
+        var isDone = !!gameState.found[sp.id];
+        return '<li>' +
+          '<button type="button" class="spot' + (isDone ? ' done' : '') + '" data-spot="' + sp.id + '">' +
+          '<span><b>' + sp.num + '.</b> ' + sp.name + '</span>' +
+          '<em>' + (isDone ? '✓ ' + sp.doneLabel : '조사하기 →') + '</em>' +
+          '</button>' +
+          '</li>';
+      }).join('');
+
+      // 모달 렌더링
+      var modalHtml = '';
+      if (gameState.modal) {
+        modalHtml = renderModal(g, game);
+      }
+
+      app().innerHTML =
+        topbarHtml('detail', g.id, '← ' + g.name + ' 도감') +
+        '<div class="game-layout">' +
+          '<div class="game-left">' +
+            '<div class="stage" style="--t:' + ((gameState.tension - 1) / 4) + '">' +
+              '<div class="stage-in">' +
+                '<div class="stage-badge">👻 출몰 괴이: ' + g.name + ' (' + g.kind + ')</div>' +
+                '<h1>' + game.roomTitle + '</h1>' +
+                '<p>' + game.intro + '</p>' +
+                '<div class="tens"><span>공포 지수</span>' + tensBars + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<ul class="spots">' + spotsHtml + '</ul>' +
+            '<div class="tools">' +
+              '<button type="button" class="btn" id="openNotes">📓 단서 수첩 (' + gameState.notes.length + ')</button>' +
+              '<button type="button" class="btn main" id="openKeypad">🔐 출입문 자물쇠 열기</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="game-right">' +
+            '<div class="map-box">' +
+              '<div class="map-caption">' +
+                '<span>🗺️ 공간 평면도 (붉은 번호를 클릭해 조사)</span>' +
+                '<span>단서 ' + gameState.notes.length + ' / ' + game.spots.length + '</span>' +
+              '</div>' +
+              renderInteractivePlanSvg(g, game) +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        modalHtml;
+    }
+
+    function renderModal(g, game) {
+      var m = gameState.modal;
+
+      // 1. 기습 공포 연출 오버레이
+      if (m.type === 'scare') {
+        return '<div class="scare" role="dialog" aria-modal="true">' +
+          '<div>' +
+          '<b>' + game.scareTitle + '</b>' +
+          '<p>' + game.scareText + '</p>' +
+          '<button type="button" class="btn main wide" id="closeModal">숨을 고르고 계속 조사한다</button>' +
+          '</div></div>';
+      }
+
+      var body = '';
+
+      // 2. 단서 조사 시트
+      if (m.type === 'spot') {
+        var sp = game.spots.filter(function (s) { return s.id === m.spotId; })[0];
+        var isSolved = !!gameState.found[sp.id];
+
+        body += '<div class="sheet-header"><h2>' + sp.num + '. ' + sp.name + '</h2><button type="button" class="close-x" id="closeModal" aria-label="닫기">✕</button></div>';
+        body += '<p style="white-space:pre-line;">' + sp.desc + '</p>';
+
+        // 녹음테이프 또는 노크 사운드 인터랙션
+        if (sp.tapeTracks) {
+          body += '<div class="tape-box">';
+          sp.tapeTracks.forEach(function (tr, idx) {
+            body += '<div class="tape-track">' +
+              '<div><strong style="color:var(--kr);font-size:13px;">' + tr.label + '</strong><div style="color:var(--muted);font-size:13px;">' + tr.text + '</div></div>' +
+              '<button type="button" class="play-wave" data-play-track="' + idx + '" data-spot="' + sp.id + '">▶ 재생</button>' +
+              '</div>';
+          });
+          body += '</div>';
+        }
+
+        // 거울 반전 인터랙션 (쿠치사케온나 전용)
+        if (sp.mirrorText) {
+          body += '<div class="mirror' + (m.flipped ? '' : ' flip') + '">' + sp.mirrorText + '</div>';
+          body += '<button type="button" class="btn wide" id="flipMirror" style="margin-bottom:10px;">🪞 거울 좌우 반전시켜 보기</button>';
+        }
+
+        if (isSolved) {
+          body += '<div class="noteitem"><b>✓ 수첩에 기록된 단서</b>' + sp.note + '</div>';
+          body += '<button type="button" class="btn main wide" id="closeModal">확인 완료</button>';
+        } else {
+          body += '<p class="q">❓ ' + sp.q + '</p>';
+          body += '<div class="opts">';
+          sp.opts.forEach(function (opt, idx) {
+            body += '<button type="button" class="opt-btn" data-opt="' + idx + '" data-spot="' + sp.id + '">' + opt.text + '</button>';
+          });
+          body += '</div>';
+          if (m.msg) {
+            body += '<p class="msg' + (m.ok ? ' ok' : '') + '">' + m.msg + '</p>';
+          }
+        }
+      }
+
+      // 3. 단서 수첩 시트
+      if (m.type === 'notes') {
+        body += '<div class="sheet-header"><h2>📓 조사 단서 수첩</h2><button type="button" class="close-x" id="closeModal" aria-label="닫기">✕</button></div>';
+        if (gameState.notes.length === 0) {
+          body += '<p style="color:var(--muted);">아직 기록된 단서가 없습니다. 평면도의 붉은 번호나 조사 지점을 눌러 단서를 수집하세요.</p>';
+        } else {
+          gameState.notes.forEach(function (n) {
+            body += '<div class="noteitem"><b>' + n.title + '</b>' + n.text + '</div>';
+          });
+        }
+        body += '<p style="font-size:13px;color:var(--muted);margin-top:12px;">💡 힌트: ' + game.codeHint + '</p>';
+        body += '<button type="button" class="btn wide" id="closeModal" style="margin-top:8px;">수첩 닫기</button>';
+      }
+
+      // 4. 4자리 자물쇠 키패드 시트
+      if (m.type === 'keypad') {
+        var digits = '';
+        for (var i = 0; i < 4; i++) {
+          digits += '<i>' + (gameState.codeInput[i] || '•') + '</i>';
+        }
+        var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '←', '0', '열기'];
+        var keysHtml = keys.map(function (k) {
+          var cls = k === '열기' ? ' class="go"' : '';
+          return '<button type="button"' + cls + ' data-key="' + k + '">' + k + '</button>';
+        }).join('');
+
+        body += '<div class="sheet-header"><h2>🔐 출입문 4자리 자물쇠</h2><button type="button" class="close-x" id="closeModal" aria-label="닫기">✕</button></div>';
+        body += '<p style="color:var(--muted);font-size:14px;">' + game.codeHint + '</p>';
+        body += '<div class="codebox">' + digits + '</div>';
+        body += '<div class="keys">' + keysHtml + '</div>';
+        if (m.msg) {
+          body += '<p class="msg' + (m.ok ? ' ok' : '') + '" style="text-align:center;">' + m.msg + '</p>';
+        }
+      }
+
+      return '<div class="sheet-wrap" role="dialog" aria-modal="true">' +
+        '<div class="sheet-bg" id="closeModalBg"></div>' +
+        '<div class="sheet">' + body + '</div>' +
+        '</div>';
+    }
+
+    /* ==========================================================================
+       7. 통합 클릭 이벤트 위임 (모든 버튼 및 화면 전환 즉시 작동)
+       ========================================================================== */
+    document.addEventListener('click', function (e) {
+      var target = e.target;
+
+      // 페이지/방탈출 전환 버튼
+      var navEl = target.closest('[data-nav]');
+      if (navEl) {
+        e.preventDefault();
+        SoundFX.click();
+        var page = navEl.getAttribute('data-nav');
+        var id = navEl.getAttribute('data-id');
+        navigate(page, id);
+        return;
+      }
+
+      // 효과음 토글
+      if (target.closest('#toggleSound')) {
+        SoundFX.toggle();
+        if (currentView.page === 'play') renderGame();
+        else if (currentView.page === 'detail') renderDetail(findGhost(currentView.id));
+        else renderList();
+        return;
+      }
+
+      // 도감 국가 필터 칩
+      var chip = target.closest('.chip[data-f]');
+      if (chip) {
+        SoundFX.click();
+        filter = chip.getAttribute('data-f');
+        renderList();
+        return;
+      }
+
+      // 다시 플레이하기
+      if (target.closest('#replayBtn')) {
+        SoundFX.click();
+        startGame(gameState.ghostId);
+        return;
+      }
+
+      // 조사 지점 열기 (목록 버튼 or 평면도 핫스팟)
+      var spotEl = target.closest('[data-spot]');
+      if (spotEl && !target.closest('[data-opt]') && !target.closest('[data-play-track]')) {
+        var spotId = spotEl.getAttribute('data-spot');
+        if (spotId) {
+          SoundFX.click();
+          gameState.modal = { type: 'spot', spotId: spotId, msg: '', flipped: false };
+          renderGame();
+        }
+        return;
+      }
+
+      // 테이프 재생 / 노크 재생
+      var playWave = target.closest('[data-play-track]');
+      if (playWave) {
+        var trIdx = parseInt(playWave.getAttribute('data-play-track'), 10);
+        var sId = playWave.getAttribute('data-spot');
+        var g = findGhost(gameState.ghostId);
+        var sp = GAMES[g.id].spots.filter(function (s) { return s.id === sId; })[0];
+        if (sp && sp.tapeTracks && sp.tapeTracks[trIdx]) {
+          var track = sp.tapeTracks[trIdx];
+          if (track.notes) SoundFX.piano(track.notes);
+          if (track.knockCount) SoundFX.knock(track.knockCount);
+        }
+        return;
+      }
+
+      // 거울 좌우 반전 토글
+      if (target.closest('#flipMirror')) {
+        SoundFX.click();
+        if (gameState.modal) {
+          gameState.modal.flipped = !gameState.modal.flipped;
+          renderGame();
+        }
+        return;
+      }
+
+      // 단서 수수께끼 선택지 클릭
+      var optBtn = target.closest('[data-opt]');
+      if (optBtn) {
+        var optIdx = parseInt(optBtn.getAttribute('data-opt'), 10);
+        var spId = optBtn.getAttribute('data-spot');
+        var curGame = GAMES[gameState.ghostId];
+        var curSpot = curGame.spots.filter(function (s) { return s.id === spId; })[0];
+        var chosen = curSpot.opts[optIdx];
+
+        if (chosen.ok) {
+          SoundFX.clue();
+          gameState.found[spId] = true;
+          var alreadyAdded = gameState.notes.some(function (n) { return n.title === curSpot.noteTitle; });
+          if (!alreadyAdded) {
+            gameState.notes.push({ title: curSpot.noteTitle, text: curSpot.note });
+          }
+          gameState.tension = Math.min(5, gameState.tension + 1);
+          gameState.modal.msg = chosen.msg;
+          gameState.modal.ok = true;
+
+          // 두 번째 단서 해결 시 한 번 기습 공포 이벤트 발동
+          if (gameState.notes.length === 2 && !gameState.scareShown) {
+            gameState.scareShown = true;
+            setTimeout(function () {
+              SoundFX.scare();
+              gameState.modal = { type: 'scare' };
+              renderGame();
+            }, 650);
+          }
+        } else {
+          SoundFX.error();
+          gameState.tension = Math.min(5, gameState.tension + 1);
+          gameState.modal.msg = chosen.msg;
+          gameState.modal.ok = false;
+        }
+        renderGame();
+        return;
+      }
+
+      // 단서 수첩 열기
+      if (target.closest('#openNotes')) {
+        SoundFX.click();
+        gameState.modal = { type: 'notes' };
+        renderGame();
+        return;
+      }
+
+      // 자물쇠 키패드 열기
+      if (target.closest('#openKeypad')) {
+        SoundFX.click();
+        gameState.modal = { type: 'keypad', msg: '' };
+        renderGame();
+        return;
+      }
+
+      // 키패드 입력 처리
+      var keyBtn = target.closest('[data-key]');
+      if (keyBtn) {
+        var k = keyBtn.getAttribute('data-key');
+        var activeGame = GAMES[gameState.ghostId];
+        if (k === '←') {
+          SoundFX.click();
+          gameState.codeInput = gameState.codeInput.slice(0, -1);
+          gameState.modal.msg = '';
+        } else if (k === '열기') {
+          if (gameState.codeInput === activeGame.code) {
+            SoundFX.clear();
+            gameState.modal = null;
+            gameState.escaped = true;
+          } else {
+            SoundFX.error();
+            gameState.tension = Math.min(5, gameState.tension + 1);
+            gameState.modal.msg = '철컥— 자물쇠가 열리지 않는다. 바깥에서 무언가 문을 긁는 소리가 가까워진다!';
+            gameState.modal.ok = false;
+            gameState.codeInput = '';
+          }
+        } else if (gameState.codeInput.length < 4) {
+          SoundFX.click();
+          gameState.codeInput += k;
+          gameState.modal.msg = '';
+        }
+        renderGame();
+        return;
+      }
+
+      // 모달 닫기
+      if (target.closest('#closeModal') || target.id === 'closeModalBg') {
+        SoundFX.click();
+        gameState.modal = null;
+        renderGame();
+        return;
+      }
+    });
+
+    // 초기 화면 즉시 렌더링
+    renderList();
+  </script>
+</body>
+</html>
